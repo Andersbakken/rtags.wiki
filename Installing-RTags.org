@@ -158,9 +158,9 @@ sudo port install clang-3.5
 
   - Compile and install the binaries
 
-    Once you have =rtags.el= installed from melpa you can use the elisp to
-    build the c++ parts of RTags. You still need to have a working
-    compiler, libclang and cmake installed.
+    Once you have =rtags.el= installed from melpa you can use `rtags-install`
+    to build and install the binaries of RTags. You still need to have a
+    working compiler, LLVM/Clang and cmake installed.
 
     #+BEGIN_SRC elisp
     M-x rtags-install RET
@@ -170,5 +170,5 @@ sudo port install clang-3.5
     work. E.g.
 
     #+BEGIN_SRC elisp
-    M-: (rtags-install nil "-DLIBCLANG_LLVM_CONFIG_EXECUTABLE=/usr/local//Cellar/llvm/4.0.0/bin/llvm-config") <ret>
+    M-: (rtags-install nil "-DLIBCLANG_LLVM_CONFIG_EXECUTABLE=/usr/local/Cellar/llvm/4.0.0/bin/llvm-config") RET
     #+END_SRC
