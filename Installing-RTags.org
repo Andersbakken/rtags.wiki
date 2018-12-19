@@ -143,30 +143,32 @@ sudo port install clang-3.5
 *** Installing RTags with the Emacs =rtags.el= package
 
   You can install the elisp part of RTags using =package.el=. For this you
-  would need MELPA/MELPA-Stable to your sources list.
+  would need to add the MELPA/MELPA-Stable repository the `package-archives`
+  list.
 
   - Adding MELPA source to the `package-archives` list
-  #+BEGIN_SRC elisp
-  (push '("melpa" . "https://melpa.org/packages/") package-archives))
-  #+END_SRC
+    #+BEGIN_SRC elisp
+    (push '("melpa" . "https://melpa.org/packages/") package-archives))
+    #+END_SRC
 
   - Installing =rtags.el= using =package.el=
-  #+BEGIN_SRC elisp
-  M-x package-install RET rtags RET
-  #+END_SRC
-
-  Once you have =rtags.el= installed from melpa you can use the elisp to
-  build the c++ parts of RTags. You still need to have a working
-  compiler, libclang and cmake installed.
+    #+BEGIN_SRC elisp
+    M-x package-install RET rtags RET
+    #+END_SRC
 
   - Compile and install the binaries
-  #+BEGIN_SRC elisp
-  M-x rtags-install RET
-  #+END_SRC
 
-  You may have to set additional arguments to cmake for this
-  work. E.g.
+    Once you have =rtags.el= installed from melpa you can use the elisp to
+    build the c++ parts of RTags. You still need to have a working
+    compiler, libclang and cmake installed.
 
-  #+BEGIN_SRC elisp
+    #+BEGIN_SRC elisp
+    M-x rtags-install RET
+    #+END_SRC
+
+    You may have to set additional arguments to cmake for this
+    work. E.g.
+
+    #+BEGIN_SRC elisp
     M-: (rtags-install nil "-DLIBCLANG_LLVM_CONFIG_EXECUTABLE=/usr/local//Cellar/llvm/4.0.0/bin/llvm-config") <ret>
-  #+END_SRC
+    #+END_SRC
