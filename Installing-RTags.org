@@ -102,7 +102,7 @@ or you can install clang and llvm from mac ports
 sudo port install clang-3.5
 #+END_SRC
 
-** Building RTags
+** Building and installing RTags
 - Get the code
 
   To build RTags, you need to checkout RTags and the repository's sub-modules,
@@ -140,7 +140,7 @@ sudo port install clang-3.5
   source code you shouldn't build it in /tmp/ since RTags will refuse
   to index files in /tmp/
 
-* Installing RTags with the Emacs =rtags.el= package
+*** Installing RTags with the Emacs =rtags.el= package
 
   You can install the elisp part of RTags using package.el if you add
   melpa to your sources list.
