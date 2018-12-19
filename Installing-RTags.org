@@ -168,10 +168,13 @@ sudo port install clang-3.5
     #+END_SRC
 
     You may have to set additional arguments to cmake for this
-    work. E.g.
+    work. E.g. passing the cmake flag `-DRTAGS_NO_ELISP_FILES` to cmake.
+    By the way, if you prefer to install the elisp packages using
+    =package.el=, you don't need to byte-compile and install the
+    packages. Than, this is the flag you would need to pass to cmake.
 
     #+BEGIN_SRC elisp
-    M-: (rtags-install nil "-DLIBCLANG_LLVM_CONFIG_EXECUTABLE=/usr/local/Cellar/llvm/4.0.0/bin/llvm-config") RET
+    M-: (rtags-install nil "-DRTAGS_NO_ELISP_FILES=1") RET
     #+END_SRC
 * Finding clang
 ** Use your System's version
