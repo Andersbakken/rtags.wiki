@@ -32,7 +32,7 @@ There are a few prerequisites you need to have in order to build RTags
   other editors]]. You explicitly can tell =cmake= to ignore the elisp files by
   passing =-DRTAGS_NO_ELISP_FILES=1= to =cmake=.
 
-** Optional
+* Optional
 
 - =pkg-config= and =bash-completion=
 
@@ -72,7 +72,7 @@ There are a few prerequisites you need to have in order to build RTags
 
 - =OpenSSL=
 
-** Installing requirements on OS X
+* Installing requirements on OS X
 
 If you plan to tag projects using C++11 features on OS X then you'll
 need a libclang linked with LLVM's [[http://libcxx.llvm.org/][libc++]].
@@ -102,7 +102,7 @@ or you can install clang and llvm from mac ports
 sudo port install clang-3.5
 #+END_SRC
 
-** Building and installing RTags
+* Building and installing RTags
 - Get the code
 
   To build RTags, you need to checkout RTags and the repository's sub-modules,
@@ -140,7 +140,7 @@ sudo port install clang-3.5
   source code you shouldn't build it in /tmp/ since RTags will refuse
   to index files in /tmp/
 
-*** Installing RTags with the Emacs =rtags.el= package
+** Installing RTags with the Emacs =rtags.el= package
 
   You can install the elisp part of RTags using =package.el=. For this you
   would need to add the MELPA/MELPA-Stable repository the `package-archives`
@@ -172,3 +172,95 @@ sudo port install clang-3.5
     #+BEGIN_SRC elisp
     M-: (rtags-install nil "-DLIBCLANG_LLVM_CONFIG_EXECUTABLE=/usr/local/Cellar/llvm/4.0.0/bin/llvm-config") RET
     #+END_SRC
+* Finding clang
+** Use your System's version
+Unless you define RTAGS_BUILD_CLANG in cmake (or configure), the build system will try to
+locate the required llvm/clang libraries and options automatically from what is
+installed on your system.
+
+RTags needs three pieces of information about =libclang=. All of these can be
+provided to =cmake= by way of an environment variable or a =cmake= variable. If
+not provided we will try to find =llvm-config= and interrogate it for the
+information. You can tell RTags which =llvm-config= to use like this:
+
+#+BEGIN_SRC sh
+LIBCLANG_LLVM_CONFIG_EXECUTABLE=/path/to/llvm-config cmake .
+#+END_SRC
+
+or
+
+#+BEGIN_SRC sh
+cmake -DLIBCLANG_LLVM_CONFIG_EXECUTABLE=/path/to/llvm-config .
+#+END_SRC
+
+If you don't, we will look for variations of the =llvm-config= executable name
+in your =$PATH=. If llvm is installed at a different place, you could set the
+cmake variable =CMAKE_PREFIX_PATH= to the install prefix path of llvm.
+
+The three things we need are:
+
+1. =LIBCLANG_CXXFLAGS=
+
+   Usually something like this:
+
+   #+BEGIN_SRC sh
+   $ llvm-config --cxxflags
+   # Max OS X
+   -I/usr/local/Cellar/llvm36/3.6.0/lib/llvm-3.6/include  -DNDEBUG -D_GNU_SOURCE -D__STDC_CONSTANT_MACROS -D__STDC_FORMAT_MACROS -D__STDC_LIMIT_MACROS -O3  -std=c++11 -fvisibility-inlines-hidden -fno-exceptions -fno-common -Woverloaded-virtual -Wcast-qual
+   # Fedora 23 64 bit
+   -I/usr/include -DNDEBUG -D_GNU_SOURCE -D__STDC_CONSTANT_MACROS -D__STDC_FORMAT_MACROS -D__STDC_LIMIT_MACROS -O3  -std=c++11 -fvisibility-inlines-hidden -fno-exceptions -fno-common -Woverloaded-virtual -Wcast-qual
+   #+END_SRC
+
+2. =LIBCLANG_LIBDIR=
+
+   Usually something like this:
+
+   #+BEGIN_SRC sh
+   $ llvm-config --libdir
+   # Mac OS X
+   /usr/local/Cellar/llvm36/3.6.0/lib/llvm-3.6/lib
+   # Fedora 23 64 bit
+   /usr/lib64/llvm
+   #+END_SRC
+
+   We need this to locate clang's system headers, and we will assume that they
+   are located in: =${LIBCLANG_LIBDIR}/clang/CLANG_VERSION_STRING/include
+   (/usr/local/Cellar/llvm36/3.6.0/lib/llvm-3.6/lib/clang/3.6.0/include)=. There
+   should be headers like stdarg.h and limits.h in this directory.
+
+3. =LIBCLANG_LIBRARIES=
+
+   Usually something like this:
+
+   #+BEGIN_EXAMPLE
+   # Mac OS X
+   /usr/local/Cellar/llvm36/3.6.0/lib/llvm-3.6/lib/libclang.so
+   # Fedora 23 64 bit
+   /usr/lib64/llvm/libclang.so
+   #+END_EXAMPLE
+
+   Unless otherwise specified, we will try to find the clang library using
+   =cmake='s =find_library= feature and/or assuming that they there will be a
+   libclang.(so|dylib) in =${LIBCLANG_LIBDIR}=
+
+Like with =LIBCLANG_LLVM_CONFIG_EXECUTABLE= these variables can be overwritten
+as a =cmake= variable =(cmake -DLIBCLANG_LIBDIR =...)= or an environment variable
+=(LIBCLANG_LIBDIR =... cmake)=
+
+** Let the Build System download and Compile LLVM/Clang
+By default, cmake searches for a system libclang. If you want it to
+download and build the required llvm/clang libraries, either call
+cmake with -DRTAGS_BUILD_CLANG=1 or configure with --build-clang
+
+Note that if you use ninja to build RTags you might run into the
+following error:
+
+#+BEGIN_SRC sh
+ninja: error: '/usr/local/rtags-llvmclang/lib/libclang.dylib', needed by 'bin/rdm', missing and no known rule to make it
+#+END_SRC
+
+In that case you need to do this:
+
+#+BEGIN_SRC sh
+ninja llvmclang && ninja && ninja install
+#+END_SRC
