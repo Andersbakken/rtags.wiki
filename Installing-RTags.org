@@ -72,7 +72,7 @@ There are a few prerequisites you need to have in order to build RTags
 
 - =OpenSSL=
 
-** C++11 on OS X
+** Installing requirements on OS X
 
 If you plan to tag projects using C++11 features on OS X then you'll
 need a libclang linked with LLVM's [[http://libcxx.llvm.org/][libc++]].
@@ -140,27 +140,27 @@ sudo port install clang-3.5
   source code you shouldn't build it in /tmp/ since RTags will refuse
   to index files in /tmp/
 
-  "make install" runs ctest by default. If you want to skip ctest during install,
-  you can pass -DSKIP_CTEST=True to cmake.
-
-  #+BEGIN_SRC sh
-  cmake .. -DSKIP_CTEST=True
-  make
-  make install
-  #+END_SRC
-
-- Elpa
+* Installing RTags with the Emacs =rtags.el= package
 
   You can install the elisp part of RTags using package.el if you add
   melpa to your sources list.
 
-  Once you have emacs installed from melpa you can use the elisp to
+  #+BEGIN_SRC elisp
+  (push '("marmalade" . "https://marmalade-repo.org/packages/") package-archives))
+  #+END_SRC
+
+  Installing =rtags.el= using
+  #+BEGIN_SRC elisp
+  M-x package-install RET rtags RET
+  #+END_SRC
+
+  Once you have =rtags.el= installed from melpa you can use the elisp to
   build the c++ parts of RTags. You still need to have a working
   compiler, libclang and cmake installed.
 
-  To use:
+  Now you are ready to compile and install the binaries.
   #+BEGIN_SRC elisp
-  M-x rtags-install <ret>
+  M-x rtags-install RET
   #+END_SRC
 
   You may have to set additional arguments to cmake for this
