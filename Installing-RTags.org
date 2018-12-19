@@ -142,14 +142,15 @@ sudo port install clang-3.5
 
 *** Installing RTags with the Emacs =rtags.el= package
 
-  You can install the elisp part of RTags using package.el if you add
-  melpa to your sources list.
+  You can install the elisp part of RTags using =package.el=. For this you
+  would need MELPA/MELPA-Stable to your sources list.
 
+  - Adding MELPA source to the `package-archives` list
   #+BEGIN_SRC elisp
-  (push '("marmalade" . "https://marmalade-repo.org/packages/") package-archives))
+  (push '("melpa" . "https://melpa.org/packages/") package-archives))
   #+END_SRC
 
-  Installing =rtags.el= using
+  - Installing =rtags.el= using =package.el=
   #+BEGIN_SRC elisp
   M-x package-install RET rtags RET
   #+END_SRC
@@ -158,7 +159,7 @@ sudo port install clang-3.5
   build the c++ parts of RTags. You still need to have a working
   compiler, libclang and cmake installed.
 
-  Now you are ready to compile and install the binaries.
+  - Compile and install the binaries
   #+BEGIN_SRC elisp
   M-x rtags-install RET
   #+END_SRC
