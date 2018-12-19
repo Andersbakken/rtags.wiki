@@ -1,0 +1,171 @@
+There are a few prerequisites you need to have in order to build RTags
+
+- =LLVM/Clang= >= 3.3
+
+  On Linux you may be able to use your distribution package manager to install
+  this. On OS X you can use Homebrew or possibly other package managers,
+  though see below for details if you plan to tag projects that use C++11
+  features (such as RTags itself). Alternatively you can grab the sources from
+  [[http://llvm.org/releases/download.html][llvm.org]] and build it yourself.
+
+- =GCC/Clang= >= 4.9/3.3
+
+  A modern compiler to build RTags. RTags makes extensive use of C++11
+  features such as variadic templates and threading utility classes from the
+  C++ standard library.
+
+- =cmake= >= 2.8
+
+  The meta-built system used by RTags.
+-----
+- =emacs= >= 24.3 is recommended
+
+  RTags might very well work with much older =emacs= versions but the oldest
+  version we have tested with is 24.3. There's no particular effort made to
+  support older versions, but patches that make it work are welcome. Having
+  said that, completion ([[https://github.com/auto-complete/auto-complete][ac]], [[https://github.com/company-mode/company-mode][company]]) as well as [[https://github.com/flycheck/flycheck][Flycheck]] integration only
+  works, and has been tested with =emacs= >= 24.3.
+
+  *NOTE:* Emacs is no real prerequisite. That implies you can compile RTags
+  without =emacs= installed. This may be of interest to you, if you want use
+  RTags as back-end for a different editor like vim, see section [[#support-for-other-editors][Support for
+  other editors]]. You explicitly can tell =cmake= to ignore the elisp files by
+  passing =-DRTAGS_NO_ELISP_FILES=1= to =cmake=.
+
+** Optional
+
+- =pkg-config= and =bash-completion=
+
+  RTags comes with bash completion support. If you want the bash completion
+  files to be installed, you either have to make sure that =pkg-config= and
+  =bash-completion= package is installed or you can manually force the
+  installation by setting the variable =FORCE_BASH_COMPLETION_INSTALLATION=
+  to =TRUE= or =ON=.
+
+  The default installation path is
+  =CMAKE_INSTALL_PREFIX/share/bash-completion/completions=. You can adjust the
+  path with the =cmake= variable =BASH_COMPLETION_COMPLETIONSDIR=
+  variable. However, if the bash completions files are not installed in the
+  default completion path, i.e. =/usr/share/bash-completion/completions= on
+  GNU/Linux, you have to make sure the RTags bash completion file gets
+  sourced to get completion support.
+
+- =lua= version >= 5.3
+
+  TODO(Andersbakken): Add some notes why we optionally require Lua, whats the
+  purpose of it.
+
+  If your system does not provide a suitable version you can download Lua from
+  [[https://www.lua.org/download.html][here]]. We recommend downloading the pre-built binaries. If you have compiled
+  Lua from scratch (the build will only create an archive =liblua.a= and no
+  shared library) or you have installed the headers/library to a non standard
+  place you need to tell =cmake= where the headers/library is located.
+
+  E.g.
+  #+BEGIN_SRC sh
+  cmake -DLUA_INCLUDE_DIR=/opt/lua/include -DLUA_LIBRARY=/opt/lua/lib/liblua.a
+  # or liblua53.so or liblua53.a if you have downloaded, e.g. lua-5.3.2 binaries
+  cmake -DLUA_INCLUDE_DIR=/opt/lua/include -DLUA_LIBRARY=/opt/lua/lib/liblua53.so
+  #+END_SRC
+
+- =ZLIB=
+
+- =OpenSSL=
+
+** C++11 on OS X
+
+If you plan to tag projects using C++11 features on OS X then you'll
+need a libclang linked with LLVM's [[http://libcxx.llvm.org/][libc++]].
+For LLVM 3.9 the following works:
+
+#+BEGIN_SRC sh
+brew install llvm --with-libcxx --with-clang --without-assertions --with-rtti
+#+END_SRC
+
+Note that unless you link llvm
+#+BEGIN_SRC sh
+brew link llvm
+#+END_SRC
+
+You'll likely have to tell cmake where to find llvm-config.
+
+E.g.
+
+#+BEGIN_SRC sh
+$ PATH=/usr/local/Cellar/llvm/3.9.1/bin/:$PATH cmake /path/to/rtags
+$ make
+#+END_SRC
+
+or you can install clang and llvm from mac ports
+
+#+BEGIN_SRC sh
+sudo port install clang-3.5
+#+END_SRC
+
+** Building RTags
+- Get the code
+
+  To build RTags, you need to checkout RTags and the repository's sub-modules,
+  this can be done in one step. After that, you need to run =cmake=, =make= and
+  =make install=, in that order.
+
+  #+BEGIN_SRC sh
+  git clone --recursive https://github.com/Andersbakken/rtags.git
+  #+END_SRC
+
+  RTags releases are available for download under the [[https://github.com/Andersbakken/rtags/releases][releases]] page.
+
+  The *Source code (zip)* and *Source code (tar.gz)* contain just the bare
+  bone RTags source code. You need to download the *rtags-VERSION.tar.bz2* or
+  *rtags-VERSION.tar.gz* archive, to be able to build RTags.
+
+- Building RTags
+
+  We recommend building in a separate directory to keep the build files separate
+  from the source, but you can run =cmake= in the source tree if you prefer.
+
+  #+BEGIN_SRC sh
+  cd rtags
+  mkdir build
+  cd build
+  cmake ..
+  make
+  make install
+  #+END_SRC
+
+  *TIP:* You can run =ccmake= (CMake with an ncurses UI) instead of =cmake= to
+  interactively configure the RTags build.
+
+  Note that if you're trying to test RTags by indexing RTags' own
+  source code you shouldn't build it in /tmp/ since RTags will refuse
+  to index files in /tmp/
+
+  "make install" runs ctest by default. If you want to skip ctest during install,
+  you can pass -DSKIP_CTEST=True to cmake.
+
+  #+BEGIN_SRC sh
+  cmake .. -DSKIP_CTEST=True
+  make
+  make install
+  #+END_SRC
+
+- Elpa
+
+  You can install the elisp part of RTags using package.el if you add
+  melpa to your sources list.
+
+  Once you have emacs installed from melpa you can use the elisp to
+  build the c++ parts of RTags. You still need to have a working
+  compiler, libclang and cmake installed.
+
+  To use:
+  #+BEGIN_SRC elisp
+  M-x rtags-install <ret>
+  #+END_SRC
+
+  You may have to set additional arguments to cmake for this
+  work. E.g.
+
+  #+BEGIN_SRC elisp
+    M-: (rtags-install nil "-DLIBCLANG_LLVM_CONFIG_EXECUTABLE=/usr/local//Cellar/llvm/4.0.0/bin/llvm-config") <ret>
+  #+END_SRC
