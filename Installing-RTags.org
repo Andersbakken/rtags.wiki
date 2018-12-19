@@ -18,21 +18,22 @@ There are a few prerequisites you need to have in order to build RTags
 
   The meta-built system used by RTags.
 -----
-- =emacs= >= 24.3 is recommended
-
-  RTags might very well work with much older =emacs= versions but the oldest
-  version we have tested with is 24.3. There's no particular effort made to
-  support older versions, but patches that make it work are welcome. Having
-  said that, completion ([[https://github.com/auto-complete/auto-complete][ac]], [[https://github.com/company-mode/company-mode][company]]) as well as [[https://github.com/flycheck/flycheck][Flycheck]] integration only
-  works, and has been tested with =emacs= >= 24.3.
-
-  *NOTE:* Emacs is no real prerequisite. That implies you can compile RTags
-  without =emacs= installed. This may be of interest to you, if you want use
-  RTags as back-end for a different editor like vim, see section [[#support-for-other-editors][Support for
-  other editors]]. You explicitly can tell =cmake= to ignore the elisp files by
-  passing =-DRTAGS_NO_ELISP_FILES=1= to =cmake=.
 
 - *Optional*
+
+  - =emacs= >= 24.3 is recommended
+
+    RTags might very well work with much older =emacs= versions but the oldest
+    version we have tested with is 24.3. There's no particular effort made to
+    support older versions, but patches that make it work are welcome. Having
+    said that, completion ([[https://github.com/auto-complete/auto-complete][ac]], [[https://github.com/company-mode/company-mode][company]]) as well as [[https://github.com/flycheck/flycheck][Flycheck]] integration only
+    works, and has been tested with =emacs= >= 24.3.
+
+    *NOTE:* Emacs is no real prerequisite. That implies you can compile RTags
+    without =emacs= installed. This may be of interest to you, if you want use
+    RTags as back-end for a different editor like vim, see section [[#support-for-other-editors][Support for
+    other editors]]. You explicitly can tell =cmake= to ignore the elisp files by
+    passing =-DRTAGS_NO_ELISP_FILES=1= to =cmake=.
 
   - =pkg-config= and =bash-completion=
 
