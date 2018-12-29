@@ -1,0 +1,134 @@
+RTags consists of three executables, =rdm=, =rc= and =rp=. =rdm= is the server
+application, and monitors all your indexed files for changes, and reindexes,
+using =rp=, when a source file or one of its dependencies is modified. Since
+clang is a fully compliant compiler it needs specific information about how
+your sources are compiled to be able to properly index them. This is done
+through telling =rdm= about the compile line using =rc=. First you need to
+start =rdm=. There are multiple whays to do so, either automatically
+([[https://github.com/Andersbakken/rtags/wiki/Setup#integration-with-launchd-mac-os-x][Launchd]]/[[https://github.com/Andersbakken/rtags/wiki/Setup#integration-with-systemd-gnu-linux][Systemd]]/Emacs) or manually. To manually start =rdm=, just run =rdm=
+in a shell. Call =rdm= with the flag =--help= to print all the options
+available. We also provide manual pages for =rdm= and =rc=. If you always want
+to start =rdm= with specific options, put those options in the file
+=~/.rdmrc=, see [[https://github.com/Andersbakken/rtags/wiki/Setup#setting-rdm-default-options-in-the-rdm-configuration-file][Setting =rdm= default options]].
+
+#+BEGIN_SRC sh
+rc -c gcc -I... -fsomeflag -c foobar.c
+rc -J /path/to/a/directory/containing/compile_commands.json
+#+END_SRC sh
+
+You can generate a compile_commands.json with various different tools, one
+might fit better than the other, depending on your project build system.
+
+
+You can generate a compile_commands.json with various different tools, one
+might fit better than the other, depending on your project build system.
+
+- [[https://ninja-build.org/manual.html][ninja]]
+
+  #+begin_src sh
+  ninja -t compdb cxx cc > compile_commands.json
+  rc -J
+  #+end_src
+
+  With =ninja= it's also possible to pipe the commands directly to =rc=.
+
+  #+BEGIN_SRC sh
+  ninja -t commands | rc -c -
+  # Parse commands for a specific target only
+  ninja -t commands rdm | rc -c -
+  #+END_SRC
+
+- =cmake=
+
+  =cmake= can generate a compile_commands.json file as well.
+
+  #+BEGIN_SRC sh
+  cmake -DCMAKE_EXPORT_COMPILE_COMMANDS=1 .
+  rc -J
+  #+END_SRC
+
+- [[https://github.com/rizsotto/Bear][Bear]]
+
+  For other projects you can use =bear= to generate a compile_commands.json
+  file. However, if you are cross-compiling you probably need to adjust the
+  command entries in the compile_commands.json file to match the correct
+  compiler. Furthermore, make sure you clean your project before invoking
+  =bear=.
+
+  #+BEGIN_SRC sh
+  make clean
+  bear make
+  rc -J
+  # Parse commands for a specific target only
+  make clean
+  bear make rdm
+  rc -J
+  #+END_SRC
+
+- =make=
+
+  You can ask =make= to only print the recipes without actually doing something.
+  This way may be perfectly fine for not too complex Makefiles.
+
+  #+BEGIN_SRC sh
+  make clean
+  make -nk | rc -c -
+  #+END_SRC
+
+  There are very likely similar things you can do with other build systems that
+  we're unfamiliar with, please let us know if you do.
+
+- A different approach to get your files indexed is the man-in-the-middle
+
+  This can be done like this:
+
+  #+BEGIN_SRC sh
+  ln -s /path/to/rtags/bin/gcc-rtags-wrapper.sh /somewhere/that/is/in/your/path/before/usr/bin/gcc
+  ln -s /path/to/rtags/bin/gcc-rtags-wrapper.sh /somewhere/that/is/in/your/path/before/usr/bin/c++
+  ln -s /path/to/rtags/bin/gcc-rtags-wrapper.sh /somewhere/that/is/in/your/path/before/usr/bin/cc
+  ln -s /path/to/rtags/bin/gcc-rtags-wrapper.sh /somewhere/that/is/in/your/path/before/usr/bin/g++
+  #+END_SRC
+
+  E.g.
+
+  #+BEGIN_EXAMPLE
+  $ which -a gcc | xargs file
+  /home/abakken/bin/gcc: symbolic link to `/home/abakken/dev/rtags/bin/gcc-rtags-wrapper.sh'
+  /usr/bin/gcc:         symbolic link to `gcc-4.7'
+  #+END_EXAMPLE
+
+  Now every time you compile a file with =which gcc= =rc= will get its grubby
+  hands all over your command line and make sure RTags knows about it.
+
+RTags will group source files into projects based on some heuristics.
+
+Essentially it will look for certain files/dirs (like
+configure/CMakeLists.txt/scons.1/.git) etc to try to determine the likely
+project root for each source file. For generated source files that end up in
+the build directory we try to find the source root based on similar heuristics
+around config.status/CMakeCache.txt etc. Usually this works out reasonably
+well. If it doesn't for you, you can pass =--project-root
+/path/to/the/project/root= to =rc=.
+
+RTags only gives you information about current project when you ask
+for things by name. You can explicitly change the current project using:
+
+#+BEGIN_SRC sh
+rc -w foobar
+#+END_SRC
+
+We try to do it automatically for you by passing along information about the
+current buffer when we call =rc= from elisp so that =rdm= can update its
+current project on demand.
+
+RTags keeps a cache of indexed data so you don't have to reindex everything if
+you restart it.
+
+The location of this data is by default =~/.rtags= but can be overridden by
+passing =--data-dir /other/dir= to =rdm= or putting something like this in
+your ~/.rdmrc:
+
+#+BEGIN_EXAMPLE
+$ cat ~/.rdmrc
+--data-dir=/other/dir
+#+END_EXAMPLE
