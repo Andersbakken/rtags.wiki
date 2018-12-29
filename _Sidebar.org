@@ -1,0 +1,3 @@
+# [[https://github.com/Andersbakken/rtags/wiki/What-is-RTags][What is RTags]]
+# [[https://github.com/Andersbakken/rtags/wiki/Installing-RTags][Installing RTags]]
+# [[https://github.com/Andersbakken/rtags/wiki/Setup][Setup]]
