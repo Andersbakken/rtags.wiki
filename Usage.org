@@ -12,13 +12,13 @@ to start =rdm= with specific options, put those options in the file
 =~/.rdmrc=, see [[https://github.com/Andersbakken/rtags/wiki/Setup#setting-rdm-default-options-in-the-rdm-configuration-file][Setting =rdm= default options]].
 
 #+BEGIN_SRC sh
+# Start rdm in the background
+rdm &
+# Index the file _foobar.c_
 rc -c gcc -I... -fsomeflag -c foobar.c
+# Load the compilation commands JSON file
 rc -J /path/to/a/directory/containing/compile_commands.json
 #+END_SRC sh
-
-You can generate a compile_commands.json with various different tools, one
-might fit better than the other, depending on your project build system.
-
 
 You can generate a compile_commands.json with various different tools, one
 might fit better than the other, depending on your project build system.
@@ -122,13 +122,449 @@ current buffer when we call =rc= from elisp so that =rdm= can update its
 current project on demand.
 
 RTags keeps a cache of indexed data so you don't have to reindex everything if
-you restart it.
+you restart it. The location of this data is by default =~/.cache/rtags= but
+can be overridden by passing =--data-dir /other/dir= to =rdm=.
 
-The location of this data is by default =~/.rtags= but can be overridden by
-passing =--data-dir /other/dir= to =rdm= or putting something like this in
-your ~/.rdmrc:
+* Elisp
+** Functions
 
-#+BEGIN_EXAMPLE
-$ cat ~/.rdmrc
---data-dir=/other/dir
-#+END_EXAMPLE
+#+BEGIN_SRC emacs-lisp
+(rtags-start-process-unless-running)
+#+END_SRC
+
+Start the =rdm= process unless the process is already running. You may create
+hook to automatically call this function upon entering, e.g. c-mode or
+c++mode.
+
+E.g.
+
+#+BEGIN_SRC emacs-lisp
+(add-hook 'c-mode-hook 'rtags-start-process-unless-running)
+(add-hook 'c++-mode-hook 'rtags-start-process-unless-running)
+(add-hook 'objc-mode-hook 'rtags-start-process-unless-running)
+#+END_SRC
+
+#+begin_src emacs-lisp
+(rtags-restart-process)
+#+end_src
+
+Restart the =rdm= process.
+
+#+BEGIN_SRC emacs-lisp
+(rtags-find-symbol-at-point)
+#+END_SRC
+
+Follow symbol under cursor. For references this goes to the definition (or
+declaration if no definition is known of the symbol. For declarations it goes
+to the definition and vice versa. For definitions of variables/parameters with
+constructors it goes to the constructor in question. If you pass a prefix
+argument, limit to current source file, if you pass a prefix argument and have
+narrowed the current file, limit to the narrowed region. This prefix argument
+is the same for: =rtags-find-references-at-point=, =rtags-find-symbol=,
+=rtags-find-references=
+
+#+BEGIN_SRC emacs-lisp
+(rtags-find-references-at-point)
+#+END_SRC
+
+Find all references to symbol under cursor. If symbol is itself a reference it
+will find all references to the referenced symbol
+
+#+BEGIN_SRC emacs-lisp
+(rtags-find-symbol)
+#+END_SRC
+
+Prompt for name of symbol to go to. Imagine the following code:
+
+#+BEGIN_SRC C++
+
+namespace N
+{
+class C
+{
+public:
+    int func(int);
+};
+};
+
+using namespace N;
+int C::func(int val)
+{
+    return val * 2;
+}
+#+END_SRC
+int N::C::func(int) will now be accessible by the following names:
+- func
+- func(int)
+- C::func(int)
+- C::func
+- N::C::func(int)
+- N::C::func
+
+#+BEGIN_SRC emacs-lisp
+(rtags-find-references)
+#+END_SRC
+
+Prompt for name of symbol to find references to. Same as above but find
+references to symbol rather than declarations and definitions.
+
+#+BEGIN_SRC emacs-lisp
+(rtags-diagnostics)
+#+END_SRC
+
+Start an async process in a buffer to receive warnings/errors from clang
+whenever a file gets reindexed. It integrates with flymake to put highlighting
+on code with warnings and errors
+
+#+BEGIN_SRC emacs-lisp
+(rtags-enable-standard-keybindings)
+#+END_SRC
+Sets up a ton of standard keybindings under C-c r. If you pass a mode to the
+function it will set it up on that mode, otherwise it will use
+c-mode-base-map). You can choose a different prefix than C-c r like this:
+
+#+BEGIN_SRC emacs-lisp
+(rtags-enable-standard-keybindings c-mode-base-map "\C-xr")
+#+END_SRC
+
+#+BEGIN_SRC emacs-lisp
+(rtags-find-file)
+#+END_SRC
+
+Lets you jump to file by name (partial or full, concept kinda stolen from
+gtags.el) with completion in the project. This includes all files under what
+we determine to be the root of the project, not just source files.
+
+#+BEGIN_SRC emacs-lisp
+(rtags-find-virtuals-at-point)
+#+END_SRC
+For virtual functions, show the various reimplementations of the function at
+point
+
+#+BEGIN_SRC emacs-lisp
+(rtags-fixit)
+#+END_SRC
+Apply clang's automatic fixits in current file. If you pass a prefix arg use
+ediff to apply it. See (https://clang.llvm.org/diagnostics.html) for more info.
+
+#+BEGIN_SRC emacs-lisp
+(rtags-imenu)
+#+END_SRC
+Provides an ido-based imenu like interface to a subset of the symbols in the
+current file. Note that it does not actually use imenu infrastructure.
+
+#+BEGIN_SRC emacs-lisp
+(rtags-location-stack-back)
+(rtags-location-stack-forward)
+#+END_SRC
+
+Whenever RTags jumps somewhere it pushes a location onto its stack. Jump back
+and forward in this stack
+
+#+BEGIN_SRC emacs-lisp
+(rtags-next-match)
+(rtags-previous-match)
+#+END_SRC
+
+For functions that return more than one match, jump to the next/previous one.
+
+#+BEGIN_SRC emacs-lisp
+(rtags-preprocess-file)
+#+END_SRC
+
+Preprocess current file according to known C(XX)Flags and show the result in a
+buffer. If region is active only display the preprocessed output for that
+region.
+
+#+BEGIN_SRC emacs-lisp
+(rtags-print-symbol-info)
+#+END_SRC
+
+Print some info about symbol under cursor
+
+#+BEGIN_SRC emacs-lisp
+(rtags-symbol-type)
+#+END_SRC
+
+Print the type of the symbol under cursor.
+
+#+BEGIN_SRC emacs-lisp
+(rtags-print-dependencies)
+#+END_SRC
+
+Open a buffer showing files that depend on current file/files that current
+file depends on.
+
+#+BEGIN_SRC emacs-lisp
+(rtags-print-enum-value-at-point)
+#+END_SRC
+
+Print integral value of enum value at point
+
+#+BEGIN_SRC emacs-lisp
+(rtags-quit-rdm)
+#+END_SRC
+
+Shut down =rdm=
+
+#+BEGIN_SRC emacs-lisp
+(rtags-rename-symbol)
+#+END_SRC
+
+Rename symbol under cursor. Make sure all files are saved and fully indexed
+before using.
+
+#+BEGIN_SRC emacs-lisp
+(rtags-reparse-file)
+#+END_SRC
+
+Explicitly trigger a reparse of current file. Mostly for debugging. Unless we
+have bugs it should not be necessary.
+
+#+BEGIN_SRC emacs-lisp
+(rtags-show-rtags-buffer)
+#+END_SRC
+
+Switch to =*RTags*= buffer. This is the buffer where a number of functions
+display their alternatives when they have more than one match.
+
+#+BEGIN_SRC emacs-lisp
+(rtags-include-file)
+#+END_SRC
+
+Insert selected or entered include, e.g. "string.h"/<string.h> in current
+buffer, either at the top, after the first include statement or with prefix
+argument (=C-u=) at current point.
+
+#+BEGIN_SRC emacs-lisp
+(rtags-get-include-file-for-symbol)
+#+END_SRC
+
+Insert include for entered symbol or symbol under courser in current buffer,
+either at the top, after the first include statement or with prefix argument
+(=C-u=) at current point.
+
+** Variables
+
+#+BEGIN_SRC emacs-lisp
+rtags-path
+#+END_SRC
+
+Path to =rc/rdm= if they're not in =$PATH=.
+
+#+BEGIN_SRC emacs-lisp
+rtags-jump-to-first-match
+#+END_SRC
+
+Similar to =compilation-auto-jump-to-first-error=. Whether to jump to the
+first match automatically when there's more than one.
+
+#+BEGIN_SRC emacs-lisp
+rtags-find-file-case-insensitive
+#+END_SRC
+
+Whether to match files case-insensitively
+
+#+BEGIN_SRC emacs-lisp
+rtags-find-file-prefer-exact-match
+#+END_SRC
+
+Whether to exclude partial matches for file names when an exact match is
+found. E.g. =/foobar.cpp= =/bar.cpp= If =rtags-find-file-prefer-exact-match=
+is =t= a query for =bar.cpp= would only return =/bar.cpp=, otherwise both
+=foobar.cpp= and =bar.cpp= would be returned.
+
+** Fall back to other taggers
+You can do something like the following to fall back to e.g. gtags
+if RTags doesn't have a certain project indexed:
+
+#+BEGIN_SRC emacs-lisp
+(defun use-rtags (&optional useFileManager)
+  (and (rtags-executable-find "rc")
+       (cond ((not (gtags-get-rootpath)) t)
+             ((and (not (eq major-mode 'c++-mode))
+                   (not (eq major-mode 'c-mode))) (rtags-has-filemanager))
+             (useFileManager (rtags-has-filemanager))
+             (t (rtags-is-indexed)))))
+
+(defun tags-find-symbol-at-point (&optional prefix)
+  (interactive "P")
+  (if (and (not (rtags-find-symbol-at-point prefix)) rtags-last-request-not-indexed)
+      (gtags-find-tag)))
+(defun tags-find-references-at-point (&optional prefix)
+  (interactive "P")
+  (if (and (not (rtags-find-references-at-point prefix)) rtags-last-request-not-indexed)
+      (gtags-find-rtag)))
+(defun tags-find-symbol ()
+  (interactive)
+  (call-interactively (if (use-rtags) 'rtags-find-symbol 'gtags-find-symbol)))
+(defun tags-find-references ()
+  (interactive)
+  (call-interactively (if (use-rtags) 'rtags-find-references 'gtags-find-rtag)))
+(defun tags-find-file ()
+  (interactive)
+  (call-interactively (if (use-rtags t) 'rtags-find-file 'gtags-find-file)))
+(defun tags-imenu ()
+  (interactive)
+  (call-interactively (if (use-rtags t) 'rtags-imenu 'idomenu)))
+
+(define-key c-mode-base-map (kbd "M-.") (function tags-find-symbol-at-point))
+(define-key c-mode-base-map (kbd "M-,") (function tags-find-references-at-point))
+(define-key c-mode-base-map (kbd "M-;") (function tags-find-file))
+(define-key c-mode-base-map (kbd "C-.") (function tags-find-symbol))
+(define-key c-mode-base-map (kbd "C-,") (function tags-find-references))
+(define-key c-mode-base-map (kbd "C-<") (function rtags-find-virtuals-at-point))
+(define-key c-mode-base-map (kbd "M-i") (function tags-imenu))
+
+(define-key global-map (kbd "M-.") (function tags-find-symbol-at-point))
+(define-key global-map (kbd "M-,") (function tags-find-references-at-point))
+(define-key global-map (kbd "M-;") (function tags-find-file))
+(define-key global-map (kbd "C-.") (function tags-find-symbol))
+(define-key global-map (kbd "C-,") (function tags-find-references))
+(define-key global-map (kbd "C-<") (function rtags-find-virtuals-at-point))
+(define-key global-map (kbd "M-i") (function tags-imenu))
+
+#+END_SRC
+
+
+** Code Completion in Emacs:
+To enable code completion in Emacs with company mode do the following:
+
+- Enable completions in RTags:
+
+#+BEGIN_SRC emacs-lisp
+(setq rtags-completions-enabled t)
+#+END_SRC
+
+- Enable company-mode
+
+#+BEGIN_SRC emacs-lisp
+(require 'company)
+(global-company-mode)
+#+END_SRC
+
+- Add company-rtags to company-backends:
+
+#+BEGIN_SRC emacs-lisp
+(push 'company-rtags company-backends)
+#+END_SRC
+
+This minimal init.el configuration should be enough to get completion to work.
+
+#+BEGIN_SRC emacs-lisp
+(require 'package)
+(package-initialize)
+(require 'rtags)
+(require 'company)
+
+(setq rtags-completions-enabled t)
+(push 'company-rtags company-backends)
+(global-company-mode)
+(define-key c-mode-base-map (kbd "<C-tab>") (function company-complete))
+#+END_SRC
+
+To enable completion in Emacs with auto-complete-mode do the following:
+...TODO...
+** RTags Flycheck integration
+To turn on RTags Flycheck support you need to load the =flycheck-rtags=
+package.
+
+#+BEGIN_SRC emacs-lisp
+(require 'flycheck-rtags)
+#+END_SRC
+
+*** Optional
+You may explicitly select the RTags Flycheck checker for some major modes for
+better experience.
+
+At the moment there is no customize option available to choose between
+=rtags-diagnostics= overlays or Flycheck overlays, nor is it planned right
+now.
+We recommend setting =flycheck-highlighting-mode= locally to =nil= as the
+RTags overlays are more accurate.
+
+Further, Flycheck will trigger automatically, based on events, the syntax
+checker for the current buffer, this is however, pretty useless in conjunction
+with RTags. We trigger it manually because we find it gives you a better
+experience.
+To turn off the automatic Flycheck syntax checking, set the variable
+=flycheck-check-syntax-automatically= locally to =nil=.
+
+#+BEGIN_SRC emacs-lisp
+(setq rtags-autostart-diagnostics t)
+(defun my-flycheck-rtags-setup ()
+  (flycheck-select-checker 'rtags)
+  (setq-local flycheck-highlighting-mode nil) ;; RTags creates more accurate overlays.
+  (setq-local flycheck-check-syntax-automatically nil))
+(add-hook 'c-mode-hook #'my-flycheck-rtags-setup)
+(add-hook 'c++-mode-hook #'my-flycheck-rtags-setup)
+(add-hook 'objc-mode-hook #'my-flycheck-rtags-setup)
+#+END_SRC
+
+** Helm integration
+You can use Helm to view the result, to do so, set
+=rtags-display-result-backend= to =helm=. You don't need to load =helm-rtags=,
+we do it. If you have installed *RTags* through MELPA you need to install
+=helm-rtags=.
+
+#+BEGIN_SRC emacs-lisp
+(setq rtags-display-result-backend 'helm)
+#+END_SRC
+
+** Ivy integration
+You can use Ivy to view the result, to do so, set
+=rtags-display-result-backend= to =ivy=. You don't need to load =ivy-rtags=,
+we do it. If you have installed *RTags* through MELPA you need to install
+=ivy-rtags=.
+
+#+BEGIN_SRC emacs-lisp
+(setq rtags-display-result-backend 'ivy)
+#+END_SRC
+
+
+* Support for other editors
+There are several other projects integrating RTags with other editors.
+
+*Sublime Text:*
+- [[https://github.com/rampage644/sublime-rtags][https://github.com/rampage644/sublime-rtags]]
+- [[https://github.com/tillt/RTagsComplete][https://github.com/tillt/RTagsComplete]]
+
+*Vim:*
+- [[https://github.com/lyuts/vim-rtags][https://github.com/lyuts/vim-rtags]]
+- [[https://github.com/shaneharper/vim-rtags][https://github.com/shaneharper/vim-rtags]]
+- [[https://github.com/mattn/vim-rtags][https://github.com/mattn/vim-rtags]]
+
+*Neovim:*
+- [[https://github.com/marxin/neo-rtags][https://github.com/marxin/neo-rtags]]
+
+*Atom:*
+- [[https://github.com/artagnon/atomic-rtags][https://github.com/artagnon/atomic-rtags]]
+- [[https://github.com/rajendrant/atom-rtags][https://github.com/rajendrant/atom-rtags]]
+- [[https://github.com/sphaerophoria/atom-rtags-plus][https://github.com/sphaerophoria/atom-rtags-plus]]
+
+Note to those maintainers. If you need RTags to behave differently or add
+features to make these other integration's easier (like produce output in
+other formats etc), just drop us a note.
+
+
+* Videos
+Here are some videos demonstrating how to use RTags with Emacs though some of
+these may be outdated:
+
+[[http://www.youtube.com/watch?v=Z4g05SjkQzM&list=PLAL6K6Ycnt4IwjIjWcYV9bFgcTG_4T1Y_&index=10][Set up RTags]]
+
+[[http://www.youtube.com/watch?v=J2B-z0LBL_s&list=PLAL6K6Ycnt4IwjIjWcYV9bFgcTG_4T1Y_&index=6][Set up symlinks and run the daemon]]
+
+[[http://www.youtube.com/watch?v=bD6Rlycn1RU&list=PLAL6K6Ycnt4IwjIjWcYV9bFgcTG_4T1Y_&index=5][Project setup using make]]
+
+[[http://www.youtube.com/watch?v=Zivoc5DH_II&list=PLAL6K6Ycnt4IwjIjWcYV9bFgcTG_4T1Y_&index=9][Project setup using ninja]]
+
+[[http://www.youtube.com/watch?v=IfenCEuOqOs&list=PLAL6K6Ycnt4IwjIjWcYV9bFgcTG_4T1Y_&index=2][Navigation/references]]
+
+[[http://www.youtube.com/watch?v=wVoaE3Pj4oU&list=PLAL6K6Ycnt4IwjIjWcYV9bFgcTG_4T1Y_&index=1][Fixits]]
+
+[[http://www.youtube.com/watch?v=mnQPz5J7gN0&list=PLAL6K6Ycnt4IwjIjWcYV9bFgcTG_4T1Y_&index=3]["IMenu" / virtuals / filenames]]
+
+[[http://www.youtube.com/watch?v=p6JHriYmVuY&list=PLAL6K6Ycnt4IwjIjWcYV9bFgcTG_4T1Y_&index=4][Rename symbol]]
+
+[[http://www.youtube.com/watch?v=9CsoJTs58q8&list=PLAL6K6Ycnt4IwjIjWcYV9bFgcTG_4T1Y_&index=8][Enums and cursor info]]
