@@ -1,0 +1,323 @@
+RTags consists of three executables, =rdm=, =rc= and =rp=. =rdm= is the server
+application, and monitors all your indexed files for changes, and reindexes,
+using =rp=, when a source file or one of its dependencies is modified. Since
+clang is a fully compliant compiler it needs specific information about how
+your sources are compiled to be able to properly index them. This is done
+through telling =rdm= about the compile line using =rc=. First you need to
+start =rdm=. There are multiple whays to do so, either automatically
+([Launchd](https://github.com/Andersbakken/rtags/wiki/Setup#integration-with-launchd-mac-os-x)/[Systemd](https://github.com/Andersbakken/rtags/wiki/Setup#integration-with-systemd-gnu-linux)/Emacs)
+or manually. To manually start =rdm=, just run =rdm= in a shell. Call =rdm=
+with the flag =--help= to print all the options available. We also provide
+manual pages for =rdm= and =rc=. If you always want to start =rdm= with
+specific options, you can put those options in the file =~/.rdmrc=, see
+
+#+BEGIN_SRC sh
+rc -c gcc -I... -fsomeflag -c foobar.c
+rc -J /path/to/a/directory/containing/compile_commands.json
+#+END_SRC sh
+
+You can generate a compile_commands.json with various different tools, one
+might fit better than the other, depending on your project build system.
+
+
+You can generate a compile_commands.json with various different tools, one
+might fit better than the other, depending on your project build system.
+
+- [[https://ninja-build.org/manual.html][ninja]]
+
+  #+begin_src sh
+  ninja -t compdb cxx cc > compile_commands.json
+  rc -J
+  #+end_src
+
+  With =ninja= it's also possible to pipe the commands directly to =rc=.
+
+  #+BEGIN_SRC sh
+  ninja -t commands | rc -c -
+  # Parse commands for a specific target only
+  ninja -t commands rdm | rc -c -
+  #+END_SRC
+
+- =cmake=
+
+  =cmake= can generate a compile_commands.json file as well.
+
+  #+BEGIN_SRC sh
+  cmake -DCMAKE_EXPORT_COMPILE_COMMANDS=1 .
+  rc -J
+  #+END_SRC
+
+- [[https://github.com/rizsotto/Bear][Bear]]
+
+  For other projects you can use =bear= to generate a compile_commands.json
+  file. However, if you are cross-compiling you probably need to adjust the
+  command entries in the compile_commands.json file to match the correct
+  compiler. Furthermore, make sure you clean your project before invoking
+  =bear=.
+
+  #+BEGIN_SRC sh
+  make clean
+  bear make
+  rc -J
+  # Parse commands for a specific target only
+  make clean
+  bear make rdm
+  rc -J
+  #+END_SRC
+
+- =make=
+
+  You can ask =make= to only print the recipes without actually doing something.
+  This way may be perfectly fine for not too complex Makefiles.
+
+  #+BEGIN_SRC sh
+  make clean
+  make -nk | rc -c -
+  #+END_SRC
+
+  There are very likely similar things you can do with other build systems that
+  we're unfamiliar with, please let us know if you do.
+
+- A different approach to get your files indexed is the man-in-the-middle
+
+  This can be done like this:
+
+  #+BEGIN_SRC sh
+  ln -s /path/to/rtags/bin/gcc-rtags-wrapper.sh /somewhere/that/is/in/your/path/before/usr/bin/gcc
+  ln -s /path/to/rtags/bin/gcc-rtags-wrapper.sh /somewhere/that/is/in/your/path/before/usr/bin/c++
+  ln -s /path/to/rtags/bin/gcc-rtags-wrapper.sh /somewhere/that/is/in/your/path/before/usr/bin/cc
+  ln -s /path/to/rtags/bin/gcc-rtags-wrapper.sh /somewhere/that/is/in/your/path/before/usr/bin/g++
+  #+END_SRC
+
+  E.g.
+
+  #+BEGIN_EXAMPLE
+  $ which -a gcc | xargs file
+  /home/abakken/bin/gcc: symbolic link to `/home/abakken/dev/rtags/bin/gcc-rtags-wrapper.sh'
+  /usr/bin/gcc:         symbolic link to `gcc-4.7'
+  #+END_EXAMPLE
+
+  Now every time you compile a file with =which gcc= =rc= will get its grubby
+  hands all over your command line and make sure RTags knows about it.
+
+RTags will group source files into projects based on some heuristics.
+
+Essentially it will look for certain files/dirs (like
+configure/CMakeLists.txt/scons.1/.git) etc to try to determine the likely
+project root for each source file. For generated source files that end up in
+the build directory we try to find the source root based on similar heuristics
+around config.status/CMakeCache.txt etc. Usually this works out reasonably
+well. If it doesn't for you, you can pass =--project-root
+/path/to/the/project/root= to =rc=.
+
+RTags only gives you information about current project when you ask
+for things by name. You can explicitly change the current project using:
+
+#+BEGIN_SRC sh
+rc -w foobar
+#+END_SRC
+
+We try to do it automatically for you by passing along information about the
+current buffer when we call =rc= from elisp so that =rdm= can update its
+current project on demand.
+
+RTags keeps a cache of indexed data so you don't have to reindex everything if
+you restart it.
+
+The location of this data is by default =~/.rtags= but can be overridden by
+passing =--data-dir /other/dir= to =rdm= or putting something like this in
+your ~/.rdmrc:
+
+#+BEGIN_EXAMPLE
+$ cat ~/.rdmrc
+--data-dir=/other/dir
+#+END_EXAMPLE
+
+* Integration with =launchd= /(Mac OS X)/
+
+On Mac OS X, you can set =rdm= can be run on demand, on your behalf, by
+=launchd=, and have it exit cleanly after a period of inactivity. The easiest
+way to do this is with Homebrew:
+
+#+BEGIN_SRC
+brew services start rtags
+#+END_SRC
+
+You can also do it manually using the following steps:
+
+1. Create a file, e.g., in emacs, with the following contents:
+
+   #+BEGIN_SRC xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+  <dict>
+    <key>Label</key>
+    <string>com.andersbakken.rtags.agent</string>
+    <key>ProgramArguments</key>
+    <array>
+      <string>sh</string>
+      <string>-c</string>
+      <string>$RDM -v --launchd --inactivity-timeout 300 --log-file ~/Library/Logs/rtags.launchd.log</string>
+    </array>
+    <key>Sockets</key>
+    <dict>
+      <key>Listener</key>
+      <dict>
+    <key>SockPathName</key>
+    <string>$HOME/.rdm</string>
+      </dict>
+    </dict>
+  </dict>
+</plist>
+   #+END_SRC
+
+2. Replace =$HOME= with the absolute path to your home folder. Replace
+   =$RDM= with the path to your copy of =rdm=, and add any command line
+   parameters you might usually use.
+
+   (The =SockPathName= entry relates to the name of the domain socket that
+   =rdm= uses. The settings above are for the default value; if your command
+   line options direct it to use some other name, please modify it to
+   suit. Unfortunately =launchd='s configuration files are a bit naff, so
+   you'll have to repeat yourself.)
+
+3. Save the result as
+   =~/Library/LaunchAgents/com.andersbakken.rtags.agent.plist=.
+
+4. Run the following command from the terminal:
+
+   : launchctl load ~/Library/LaunchAgents/com.andersbakken.rtags.agent.plist
+
+   (This will happen automatically next time you log back in.)
+
+5. Try using RTags, and you should find =rdm= will spring into life!
+
+*** Notes
+
+- =rdm= will automatically quit after 5 minutes of inactivity (this is
+  what the =--inactivity-timeout 300= command line option is for), so
+  it won't stick around hogging memory. But =launchd= will still be
+  watching its socket for activity, and will relaunch it if necessary.
+
+- You can watch =launchd='s logging by tailing
+  =~/Library/Logs/rtags.launchd.log=.
+
+* Integration with =systemd= /(GNU Linux)/
+
+On GNU/Linux distributions based on the =systemd= service manager, =rdm= can
+also be socket acivated.
+
+ 1. Add the following to =~/.config/systemd/user/rdm.socket=
+
+   #+BEGIN_EXAMPLE
+   [Unit]
+   Description=RTags daemon socket
+
+   [Socket]
+   ListenStream=%t/rdm.socket
+
+   [Install]
+   WantedBy=default.target
+   #+END_EXAMPLE
+
+ 2. Add the following to =~/.config/systemd/user/rdm.service=
+
+   #+BEGIN_EXAMPLE
+   [Unit]
+   Description=RTags daemon
+
+   Requires=rdm.socket
+
+   [Service]
+   Type=simple
+   ExecStart=$RDM -v --inactivity-timeout 300 --log-flush
+   ExecStartPost=/bin/sh -c "echo +19 > /proc/$MAINPID/autogroup"
+   Nice=19
+   CPUSchedulingPolicy=idle
+   #+END_EXAMPLE
+
+ 3. Replace =$RDM= with the path to your copy of =rdm=, and add any command
+    line parameters you might usually use.
+
+    You have to use absolute paths here. =%h= is expanded to your home
+    directory.  Environment variables are not expanded inside strings.
+
+ 4. Run the following command from the terminal:
+
+    #+BEGIN_SRC sh
+    systemctl --user enable rdm.socket
+    systemctl --user start rdm.socket
+    #+END_SRC
+
+    =Systemd= will create the =rdm= socket automatically.
+
+    Note that user level systemd does not work on RHEL
+    derivatives. See here for more info: https://bugs.centos.org/view.php?id=8767
+
+If you prefer using SystemV something like this could be used:
+
+#+BEGIN_EXAMPLE
+
+#!/bin/bash
+#
+# chkconfig: 35 90 12
+# description: Foo server
+#
+
+# Get function from functions library
+. /etc/init.d/functions
+
+# Start the service FOO
+start() {
+        initlog -c "echo -n Starting FOO server: "
+        /path/to/FOO &
+        ### Create the lock file ###
+        touch /var/lock/subsys/FOO
+        success $"FOO server startup"
+        echo
+}
+
+# Restart the service FOO
+stop() {
+        initlog -c "echo -n Stopping FOO server: "
+        killproc FOO
+        ### Now, delete the lock file ###
+        rm -f /var/lock/subsys/FOO
+        echo
+}
+
+### main logic ###
+case "$1" in
+  start)
+        start
+        ;;
+  stop)
+        stop
+        ;;
+  status)
+        status FOO
+        ;;
+  restart|reload|condrestart)
+        stop
+        start
+        ;;
+  *)
+        echo $"Usage: $0 {start|stop|restart|reload|status}"
+        exit 1
+esac
+
+exit 0
+
+#+END_EXAMPLE
+
+
+* Setting =rdm= default options in the =rdm= configuration file
+You can specify default options for =rdm= by putting the options in the file
+~/.rdmrc~. Just put the options, one per line, in the configuration
+file. Lines starting with '#' are ignored.
+
+For example:
+#+BEGIN_SRC conf
+--data-dir=~/my/rdm/data/dir
+#+END_SRC

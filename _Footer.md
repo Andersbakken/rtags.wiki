@@ -1,1 +1,1 @@
-Copyright (C) 2018 RTags Team
+Copyright (C) 2019 RTags Team
