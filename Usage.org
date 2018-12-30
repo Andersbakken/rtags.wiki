@@ -9,7 +9,7 @@ start =rdm=. There are multiple whays to do so, either automatically
 in a shell. Call =rdm= with the flag =--help= to print all the options
 available. We also provide manual pages for =rdm= and =rc=. If you always want
 to start =rdm= with specific options, put those options in the file
-=~/.rdmrc=, see [[https://github.com/Andersbakken/rtags/wiki/Setup#setting-rdm-default-options-in-the-rdm-configuration-file][Setting =rdm= default options]].
+=~/.rdmrc=, see [[https://github.com/Andersbakken/rtags/wiki/Setup#setting-rdm-default-options][Setting =rdm= default options]].
 
 #+BEGIN_SRC sh
 # Start rdm in the background
