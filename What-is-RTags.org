@@ -7,9 +7,9 @@ This project comes with an Emacs front-end package for RTags called =rtags=. We 
 |----------------+-----------------+--------------------------------------------------|
 | Package        | Integrates With | Application                                      |
 |----------------+-----------------+--------------------------------------------------|
-| ac-rtags       | auto-complete   | Code completion                                  |
-| company-rtags  | company         | Code completion                                  |
-| flycheck-rtags | flycheck        | Error Highlighting/Navigation                    |
-| helm-rtags     | helm            | For code navigation, e.g `rtags-find-references` |
-| ivy-rtags      | ivy             | For code navigation, e.g `rtags-find-references` |
+| ac-rtags       | [[https://github.com/auto-complete/auto-complete][auto-complete]]   | Code completion                                  |
+| company-rtags  | [[https://github.com/company-mode/company-mode][company]]         | Code completion                                  |
+| flycheck-rtags | [[https://github.com/flycheck/flycheck][flycheck]        | Error Highlighting/Navigation                    |
+| helm-rtags     | [[https://github.com/emacs-helm/helm][helm]]            | For code navigation, e.g `rtags-find-references` |
+| ivy-rtags      | [[https://github.com/abo-abo/swiper][ivy]]             | For code navigation, e.g `rtags-find-references` |
 |----------------+-----------------+--------------------------------------------------|
