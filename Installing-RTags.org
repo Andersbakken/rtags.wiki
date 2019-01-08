@@ -143,9 +143,9 @@ sudo port install clang-3.5
 
 ** Installing RTags with the Emacs =rtags.el= package
 
-  You can install the elisp part of RTags using =package.el=. For this you
-  would need to add the MELPA/MELPA-Stable repository the `package-archives`
-  list.
+  You can install the Emacs Lisp part of RTags using =package.el=. For this you
+  would need to add the MELPA/MELPA-Stable repository to the 
+  `package-archives` list.
 
   - Adding MELPA source to the `package-archives` list
     #+BEGIN_SRC elisp
@@ -167,9 +167,9 @@ sudo port install clang-3.5
     M-x rtags-install RET
     #+END_SRC
 
-    You may have to set additional arguments to cmake for this
+    You may have to pass additional arguments to cmake for this to
     work. E.g. passing the cmake flag `-DRTAGS_NO_ELISP_FILES` to cmake.
-    By the way, if you prefer to install the elisp packages using
+    By the way, if you prefer to install the Emacs Lisp packages using
     =package.el=, you don't need to byte-compile and install the
     packages. Than, this is the flag you would need to pass to cmake.
 
@@ -179,7 +179,7 @@ sudo port install clang-3.5
 * Finding clang
 ** Use your System's version
 Unless you define RTAGS_BUILD_CLANG in cmake (or configure), the build system will try to
-locate the required llvm/clang libraries and options automatically from what is
+locate the required LLVM/Clang libraries and options automatically from what is
 installed on your system.
 
 RTags needs three pieces of information about =libclang=. All of these can be
