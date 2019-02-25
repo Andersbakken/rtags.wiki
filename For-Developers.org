@@ -119,3 +119,20 @@ cd build
 cmake .. -DRTAGS_ENABLE_DEV_OPTIONS=1
 make package_source
 #+END_SRC
+
+* Updating the manual pages
+To update the manual pages for the executables =rc= and =rdm= execute the target =man=.
+The target =man= will execute the script =scripts/gen-man-pages.sh= with the RTags binary directory as argument.
+
+#+BEGIN_SRC sh
+mkdir build
+cd build
+cmake .. 
+
+make man
+
+cd ..
+git add man
+git commit -m'[DOC] Update manual pages'
+git push
+#+END_SRC
