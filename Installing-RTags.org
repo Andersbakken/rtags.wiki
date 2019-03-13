@@ -51,24 +51,6 @@ There are a few prerequisites you need to have in order to build RTags
     GNU/Linux, you have to make sure the RTags bash completion file gets
     sourced to get completion support.
 
-  - =lua= version >= 5.3
-
-    TODO(Andersbakken): Add some notes why we optionally require Lua, whats the
-    purpose of it.
-
-    If your system does not provide a suitable version you can download Lua from
-    [[https://www.lua.org/download.html][here]]. We recommend downloading the pre-built binaries. If you have compiled
-    Lua from scratch (the build will only create an archive =liblua.a= and no
-    shared library) or you have installed the headers/library to a non standard
-    place you need to tell =cmake= where the headers/library is located.
-
-    E.g.
-    #+BEGIN_SRC sh
-    cmake -DLUA_INCLUDE_DIR=/opt/lua/include -DLUA_LIBRARY=/opt/lua/lib/liblua.a
-    # or liblua53.so or liblua53.a if you have downloaded, e.g. lua-5.3.2 binaries
-    cmake -DLUA_INCLUDE_DIR=/opt/lua/include -DLUA_LIBRARY=/opt/lua/lib/liblua53.so
-    #+END_SRC
-
   - =ZLIB=
 
   - =OpenSSL=
