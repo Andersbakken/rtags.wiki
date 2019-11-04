@@ -4,7 +4,7 @@ using =rp=, when a source file or one of its dependencies is modified. Since
 clang is a fully compliant compiler it needs specific information about how
 your sources are compiled to be able to properly index them. This is done
 through telling =rdm= about the compile line using =rc=. First you need to
-start =rdm=. There are multiple whays to do so, either automatically
+start =rdm=. There are multiple ways to do so, either automatically
 ([[https://github.com/Andersbakken/rtags/wiki/Setup#integration-with-launchd-mac-os-x][Launchd]]/[[https://github.com/Andersbakken/rtags/wiki/Setup#integration-with-systemd-gnu-linux][Systemd]]/Emacs) or manually. To manually start =rdm=, just run =rdm=
 in a shell. Call =rdm= with the flag =--help= to print all the options
 available. We also provide manual pages for =rdm= and =rc=. If you always want
